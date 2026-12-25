@@ -1,0 +1,261 @@
+@startuml cazuri
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+left to right direction
+actor Candidat as U
+actor "Furnizor LLM" as L
+rectangle "Just Get a Job" {
+ usecase "UC1 Configurare profil" as P
+ usecase "UC2 Pornire simulare" as S
+ usecase "UC3 Răspuns și reluare" as R
+ usecase "UC4 Consultare raport" as F
+ usecase "UC5 Abandon" as X
+ usecase "Pregătire plan" as G
+ usecase "Evaluare după răspunsul 3" as E
+}
+U -- P
+U -- S
+U -- R
+U -- F
+U -- X
+S ..> G : <<include>>
+E ..> R : <<extend>>\n[k devine 3]
+G -- L
+E -- L
+@enduml
+
+@startuml clase
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+hide empty members
+class Cont {
+ id
+ plafon
+}
+class ProfilVersionat {
+ versiune
+ rol
+ nivel
+ tip
+ cvRef
+}
+class Sesiune {
+ id
+ stare
+ plafon
+ +raspunde(pozitie, text)
+ +abandoneaza()
+}
+class Plan
+class Intrebare {
+ pozitie
+ text
+ competenta
+ criteriu
+}
+class Fisa {
+ sursa
+ revizie
+}
+class Raspuns {
+ text
+}
+class Raport
+class Observatie {
+ constatare
+ exercitiu
+}
+class Operatie {
+ scop
+}
+class Incercare {
+ id
+ maxim
+ costFinal
+}
+Cont "1" -- "0..*" ProfilVersionat
+ProfilVersionat "1" <-- "0..*" Sesiune
+Sesiune "1" *-- "0..1" Plan
+Plan "1" *-- "3" Intrebare
+Intrebare "*" --> "1" Fisa
+Intrebare "1" *-- "0..1" Raspuns
+Sesiune "1" *-- "0..1" Raport
+Raport "1" *-- "3" Observatie
+Observatie "0..1" --> "1" Raspuns
+Sesiune "1" *-- "*" Operatie
+Operatie "1" *-- "0..2" Incercare
+@enduml
+
+@startuml stari
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+[*] --> Pregatire : pornire
+Pregatire --> Pregatire : analiză sau retry
+Pregatire --> Activa : plan valid
+Activa --> Activa : răspuns [k < 2] / k++
+Activa --> Evaluare : răspuns [k = 2] / k = 3
+Evaluare --> Evaluare : retry permis
+Evaluare --> Finalizata : raport valid curent
+Pregatire --> Esuata : fără potrivire sau eșec definitiv
+Evaluare --> Esuata : eșec definitiv
+Pregatire --> Abandonata : abandon
+Activa --> Abandonata : abandon
+Evaluare --> Abandonata : abandon
+Finalizata --> [*]
+Esuata --> [*]
+Abandonata --> [*]
+note bottom of Abandonata
+ Costul se poate deconta separat.
+end note
+@enduml
+
+@startuml interviu
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+actor Candidat
+boundary "D · Web" as D
+control "C · API" as C
+database "Stocare" as DB
+control "C · Lucrător" as W
+participant "A · Agenți" as A
+participant "B · Gateway" as B
+Candidat -> D : Începe
+D -> C : pornește(v1, cheie)
+C -> DB : sesiune + lucrare atomic
+C --> D : S1, Pregătire
+W -> DB : preia lucrarea
+loop analiză apoi generare, dacă există potrivire
+ W -> A : date minimizate
+ A -> B : operație cu rezervare
+ B --> A : rezultat
+ A --> W : date structurate
+ W -> DB : validează și persistă progresul
+end
+D -> C : citește S1
+C --> D : întrebarea 1
+loop pozițiile 1..3
+ Candidat -> D : text
+ D -> C : răspunde(S1, poziție, text)
+ alt poziție curentă și text valid
+ C -> DB : scrie unic, la 3 programează evaluare
+ C --> D : confirmare
+ else repetare identică
+ C --> D : confirmarea inițială
+ else poziție greșită sau text diferit la repetare
+ C --> D : conflict
+ end
+end
+@enduml
+
+@startuml evaluare
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+participant "C · Lucrător" as C
+participant "A · Evaluator" as A
+participant "B · Gateway" as B
+database "Registru" as R
+participant "LLM" as L
+C -> A : evaluează(S1, plan, răspunsuri)
+A -> B : cere evaluare
+B -> R : rezervă i1 pe ambele niveluri
+B -> L : i1
+alt succes în termen
+ L --> B : date și cost i1
+ B -> R : decontează i1
+else timeout la 15 s
+ B -> R : invalidează i1, păstrează suma
+ ... 1 s ...
+ B -> R : încearcă rezervare i2
+ break buget insuficient
+ B --> A : refuz
+ A --> C : Eșuată dacă operația este activă
+ end
+ B -> L : i2
+ L --> B : rezultat tardiv i1
+ B -> R : decontează i1, ignoră textul
+ L --> B : rezultat curent i2
+ B -> R : decontează i2
+end
+B --> A : rezultat curent
+A --> C : raport propus
+alt încă în Evaluare și valid
+ C -> C : publică atomic
+else abandon între timp
+ C -> C : ignoră
+else raport curent invalid
+ C -> C : Eșuată
+end
+@enduml
+
+@startuml componente
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+left to right direction
+component "D · Interfață web" as D
+component "C · API și sesiuni" as C
+component "C · Lucrător" as W
+component "A · Agenți" as A
+component "B · Gateway și costuri" as B
+component "Adaptor real" as L
+component "Mock LLM" as M
+database "Date și lucrări" as DB
+interface "Furnizor" as I
+D --> C : HTTPS
+C --> DB : tranzacții
+W --> DB : preluare și publicare
+W --> A : contracte de sarcină
+A --> B : operație
+B --> DB : port tranzacțional C
+B --> I
+L ..|> I
+M ..|> I
+@enduml
+
+@startuml deployment
+skinparam shadowing false
+skinparam backgroundColor #FAFCFF
+skinparam defaultFontColor #123052
+skinparam ArrowColor #146A75
+skinparam defaultFontSize 15
+node "Dispozitiv candidat" {
+ artifact "Browser" as UI
+}
+node "Server aplicație" {
+ node "Container API" as API
+ node "Container lucrător" as W
+}
+node "Rețea privată" {
+ database "SQL" as SQL
+ artifact "Depozit CV privat" as CV
+}
+cloud "Furnizor extern" as L
+node "GitHub Actions" {
+ artifact "Model + teste + Mock LLM" as T
+}
+UI --> API : HTTPS
+API --> SQL : TLS
+API --> CV : acces restricționat
+W --> SQL : TLS, lucrări și costuri
+W --> L : HTTPS, date minimizate
+note bottom of T
+ Teste izolate, fără apeluri externe LLM
+end note
+@enduml

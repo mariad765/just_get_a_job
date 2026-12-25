@@ -1,7 +1,7 @@
 # Just Get a Job
 
 **Platformă inteligentă de pregătire și simulare a interviurilor tehnice**  
-Job_catchers · Analiza și Modelarea Sistemelor Software (AMSS) · 2026/2027 · versiunea 0.3
+Job_catchers · Analiza și Modelarea Sistemelor Software (AMSS) · 2026/2027 · versiunea 0.4
 
 Antonie Chirilus și Maracine Constantin-Razvan (grupa 406), Turculeț Alexandru-Ioan și Dobre Maria-Adina (grupa 408).
 
@@ -19,7 +19,7 @@ Ana se pregătește pentru un interviu de programare. Spune că „un index ajut
 
 **Deciziile centrale.** Versiunea fixă a profilului permite explicarea unui raport după schimbarea rolului. Poziția întrebării previne consumarea accidentală a două întrebări la o retrimitere. Rezervarea înainte de apel protejează bugetul chiar când furnizorul răspunde târziu. Un plan de trei întrebări simplifică verificarea, dar trebuie revizuit dacă introducem clarificări intermediare.
 
-**Rezultate și limite.** Modelul explorează 12 stări abstracte și 93 312 secvențe de buget. Cele 19 teste automate includ o sesiune prin serverul web. În browser am verificat două dimensiuni de ecran. Rămân de decis retenția datelor, calitatea pedagogică și tarifele furnizorului. Contribuțiile individuale trebuie confirmate de echipă.
+**Rezultate și limite.** Modelul explorează 12 stări abstracte și 93 312 secvențe de buget. Cele 22 de teste automate includ o sesiune prin serverul web. În browser am verificat două dimensiuni de ecran. Rămân de decis retenția datelor, calitatea pedagogică și tarifele furnizorului. Contribuțiile individuale trebuie confirmate de echipă.
 
 [Pornește demonstrația](#demo) · [Glosar](#glosar) · [Trasabilitate și verificări](#probe) · [Revizuiri](#revizuiri) · [Contribuții](#echipa)
 
@@ -36,7 +36,7 @@ docker compose up --build -d
 
 Local, deschide [pagina de interviu](http://127.0.0.1:8765). Dacă portul este ocupat, schimbă variabila PORT din [configurația Compose](compose.yaml). În container serverul ascultă pe 8080. Docker mapează acest port pe interfața locală a gazdei.
 
-1. Alege Backend sau Frontend. Folosește exemplul fictiv de competențe. Nivelul junior și programul full-time sunt fixe.
+1. Alege Backend sau Frontend. Selectează nivelul Junior, Mid (intermediar) sau Senior și programul Full-time (normă întreagă) sau Part-time (normă parțială). Încarcă un CV PDF cu text selectabil, de maximum 2 MiB. Verifică lista extrasă sau introdu manual competențele. Alternativ, folosește exemplul fictiv.
 2. Pentru Backend scrie „Un index ajută mereu”. Reîncarcă pagina după confirmare. Ar trebui să vezi întrebarea 2.
 3. Răspunde la celelalte două întrebări. Raportul arată termenii găsiți și propune exerciții. Încearcă și o simulare fără competențe comune sau abandonează una activă.
 4. Pentru verificări și oprire folosește comenzile de mai jos.
@@ -46,7 +46,9 @@ docker compose exec interviu python model.py
 docker compose down
 ```
 
-**Ce simulează pagina.** [Interfața](index.html) și [serverul](server.py) folosesc [un furnizor local determinist](simulare.py). Planul este fix pentru fiecare rol. Competențele permit sau refuză pornirea. Feedbackul caută cuvinte și poate rata sinonime ori accepta o negație greșită. Nu există apeluri plătite. Folosește exclusiv date fictive. În această versiune, introduci text, fără încărcare PDF, fără cont real și fără bază de date. Un identificator temporar din browser separă sesiunile. Datele se pierd la repornire, la înlocuirea simulării sau la curățarea sesiunilor inactive de peste 30 de minute, efectuată la următoarea cerere. Bugetul demonstrativ se resetează la un interviu nou. Limita comună pentru mai multe sesiuni este testată separat. Serverul este destinat demonstrațiilor private.
+**Ce simulează pagina.** [Interfața](index.html) și [serverul](server.py) folosesc [un furnizor local determinist](simulare.py). Cele 12 combinații de profil au planuri distincte. Nivelul schimbă dificultatea, iar pentru normă parțială o întrebare tratează colaborarea asincronă. Întrebările pe competențe comune apar primele. Fără potrivire, pornirea este refuzată. Feedbackul caută cuvinte și poate rata sinonime ori accepta o negație greșită. Nu există apeluri plătite. Folosește exclusiv date fictive. Nu există cont real sau bază de date persistentă. Un identificator temporar din browser separă sesiunile. Datele se pierd la repornire, la înlocuirea simulării sau la curățarea sesiunilor inactive de peste 30 de minute, efectuată la următoarea cerere. Bugetul demonstrativ se resetează la un interviu nou. Limita comună pentru mai multe sesiuni este testată separat. Serverul este destinat demonstrațiilor private.
+
+**Cum este prelucrat CV-ul în versiunea 0.4.** La selectare, browserul trimite PDF-ul serverului din container. Utilitarul pdftotext din Poppler extrage textul în memorie. Serverul întoarce doar termenii SQL, HTTP, HTML și CSS identificați ca termeni separați. Nu scrie documentul pe disc și nu îl trimite către un furnizor de AI. PDF-urile scanate fără text, cele care cer parolă și documentele deteriorate pot fi introduse manual sub formă de competențe. Pentru instalarea fără Docker este necesar și pachetul poppler-utils. Păstrarea și versionarea documentelor din cerința C1 sunt funcții proiectate pentru sistemul complet.
 
 <a id="glosar"></a>
 ## Glosar și legendă
@@ -58,7 +60,7 @@ docker compose down
 | F7/v1 | Backend, junior, normă întreagă | SQL și HTTP | Ana menționează SQL, deci este întrebată despre indexare. |
 | F8/v1 | Frontend, junior, normă întreagă | HTML și CSS | Un candidat care menționează CSS primește o întrebare despre grile. |
 
-**F** înseamnă fișă. Numerele 7 și 8 sunt doar identificatori aleși pentru exemple. Nu există șase fișe obligatorii înaintea lor. **v1** înseamnă prima versiune a fișei. Ambele sunt date de test create pentru proiect, fără anunțuri reale de angajare.
+**F** înseamnă fișă. Numerele 7 și 8 sunt doar identificatori aleși pentru exemple. Nu există șase fișe obligatorii înaintea lor. **v1** înseamnă prima versiune a fișei. În simulator, cele două fișe de bază au variante pentru fiecare nivel și program. Ambele sunt date de test create pentru proiect, fără anunțuri reale de angajare.
 
 | Termen sau simbol | Semnificație în proiect |
 |---|---|
@@ -349,7 +351,7 @@ Numele scurte din ultima coloană identifică metode din suitele A, B, C, D și 
 
 | Cerință | Caz | Contract și regulă | Decizie | Probă și rezultat cerut |
 |---|---|---|---|---|
-| C1 | UC1 | salvează, I1 | D1 | M1, PDF la limită acceptat, +1 octet refuzat, v1 intactă |
+| C1 | UC1 | salvează, I1 | D1 | Profil.test_combinatii și Profil.test_format, test_browser.py pentru PDF cu text. M1, PDF la limită acceptat, +1 octet refuzat, v1 intactă |
 | C2 | UC2 | pornește și publicăPlan, I1–I2 | D3 | A.test_plan acceptă F7, A.test_duplicat și A.test_inventat refuză. M2 verifică cheia repetată |
 | C3 | UC3 | răspunde, I2 | D2 | D.test_retea repetă poziția 2, C.test_conflict păstrează textul inițial |
 | C4 | UC4 | publicăRaport, I3 | D3 | C.test_invalid respinge 1,2,2. Integrare.test_flux cere trei observații |
@@ -378,13 +380,13 @@ Din rădăcina proiectului rulați `python3 model.py` fără opțiunea de optimi
 - Registrul a trecut 93 312 secvențe, adică două plafoane × 6⁶. A și R rezervă în prima sesiune, B în a doua. Literele mici decontează. Scenariile includ duplicate și ordini imposibile la nivelul agenților pentru a izola contabilitatea. Fiecare rezervare este 3 și fiecare decontare validă 1. Pașii sunt atomici prin ipoteză.
 - Scenariile de evaluare au trecut pentru refuzul reîncercării, rezultat vechi repetat urmat de succes și două timeouturi urmate de rezultat tardiv. Evenimentele simulate nu măsoară timpul real. Nu am testat un serviciu AI sau o aplicație web în versiunea 0.2.
 
-### Rezultate ale versiunii 0.3
+### Rezultate ale versiunii 0.4
 
-Comanda de verificare execută acum și cele 19 teste din [suita Python](test_simulare.py). Suitele A și D folosesc obiecte de test pentru dependențe. B folosește un furnizor programabil. C pornește de la un plan fix. Integrare verifică raportul, iar Web trimite cereri reale unui server temporar, inclusiv un duplicat și o citire fără identificatorul din browser.
+Comanda de verificare execută acum și cele 22 de teste din [suita Python](test_simulare.py). Suitele A și D folosesc obiecte de test pentru dependențe. B folosește un furnizor programabil. C pornește de la un plan fix. Integrare verifică raportul, iar Web trimite cereri reale unui server temporar, inclusiv un duplicat și o citire fără identificatorul din browser.
 
 Pentru testare separată, de exemplu `python3 -m unittest test_simulare.A`, înlocuiește A cu B, C sau D. [GitHub Actions](https://github.com/mariad765/just_get_a_job/actions) rulează testele standard la fiecare actualizare.
 
-[Testul opțional de browser](test_browser.py) a trecut în Chromium la 1366 × 820 și 375 × 820 px, pentru Backend și Frontend. Verifică și lipsa unei potriviri, text gol, reîncărcare, tratarea marcajelor HTML ca text, raport și abandon. Cu demonstrația pornită, într-un mediu Python separat, rulează `python -m pip install playwright`, `python -m playwright install chromium` și `python test_browser.py`. Acest test nu face parte din rularea automată standard.
+[Testul opțional de browser](test_browser.py) a trecut în Chromium la 1366 × 820 și 375 × 820 px, pentru Backend și Frontend. Verifică încărcarea unui CV fictiv, profilul Frontend Senior Part-time după reîncărcare, refuzul fișierelor invalide, fără text sau prea mari, precum și lipsa unei potriviri, text gol, reîncărcare, tratarea marcajelor HTML ca text, raport și abandon. Cu demonstrația pornită, într-un mediu Python separat, rulează `python -m pip install playwright`, `python -m playwright install chromium` și `python test_browser.py`. Acest test nu face parte din rularea automată standard.
 
 Cele șapte diagrame provin din [sursa PlantUML](diagrame.puml). Pentru regenerare folosește Graphviz și PlantUML 1.2025.4 cu `java -jar plantuml.jar -charset UTF-8 diagrame.puml`.
 

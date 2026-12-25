@@ -5,19 +5,53 @@ from pathlib import Path
 from secrets import token_urlsafe
 from time import monotonic
 import json
+import subprocess
+from shutil import which
 import re
 from threading import Lock
 from simulare import Agenti, Gateway, MockLLM, Sesiune
 
 
+LIMITA_PDF = 2 * 1024 * 1024
+
+
+def competente_pdf(raw):
+    if not raw.startswith(b'%PDF-') or len(raw) > LIMITA_PDF:
+        raise ValueError('Alege un PDF valid de maximum 2 MiB.')
+    try:
+        # Limite Linux pentru procesul care citește documentul în memorie.
+        cmd = ['pdftotext', '-enc', 'UTF-8', '-', '-']
+        if which('prlimit'):
+            cmd = ['prlimit', '--as=268435456', '--cpu=4', '--'] + cmd
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL) as proc:
+            try:
+                out, _ = proc.communicate(raw, timeout=6)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                raise
+            if proc.returncode:
+                raise ValueError('PDF deteriorat sau protejat. Încearcă alt fișier.')
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError('Citirea PDF a eșuat. Introdu competențele manual.')
+    text = out.decode('utf-8', errors='replace')
+    if not text.strip():
+        raise ValueError('PDF fără text selectabil. Scanările nu sunt acceptate.')
+    return sorted(set(re.findall(r'\b(?:SQL|HTTP|CSS|HTML)\b', text.upper())))
+
+
 class Demo:
-    def __init__(self, rol, cv):
+    def __init__(self, rol, cv, nivel='Junior', tip='Full-time'):
+        if not isinstance(cv, str) or len(cv) > 1500:
+            raise ValueError
+        self.nivel, self.tip = nivel, tip
         self.activ = monotonic()
         self.id = token_urlsafe(16)
         self.gateway = Gateway(MockLLM())
         self.agenti = Agenti(self.gateway)
         termeni = re.findall(r'\b(?:SQL|HTTP|CSS|HTML)\b', cv.upper())
-        plan = self.agenti.pregateste(self.id, termeni, rol)
+        plan = self.agenti.pregateste(self.id, termeni, rol, nivel, tip)
         self.s = Sesiune(self.id, plan)
         self.rol = rol
 
@@ -38,7 +72,7 @@ class Demo:
     def date(self):
         self.activ = monotonic()
         stare, k, q = self.s.citeste(self.id)
-        return dict(id=self.id, stare=stare, k=k, q=q, rol=self.rol,
+        return dict(id=self.id, stare=stare, k=k, q=q, rol=self.rol, nivel=self.nivel, tip=self.tip,
                     cost=self.gateway.sume[self.id], raport=self.s.raport,
                     intrebari=[r[1] for r in self.s.plan[:k]],
                     istoric=self.s.raspunsuri, motiv=self.s.motiv)
@@ -69,6 +103,17 @@ class Handler(BaseHTTPRequestHandler):
         self.raspuns({}, 404)
 
     def do_POST(self):
+        if self.path == '/cv':
+            if self.headers.get('Content-Type') != 'application/pdf':
+                return self.raspuns(dict(eroare='Este necesar un PDF.'), 415)
+            try:
+                n = int(self.headers.get('Content-Length', '0'))
+                if not 0 < n <= LIMITA_PDF:
+                    return self.raspuns(dict(eroare='Limita este 2 MiB.'), 413)
+                self.connection.settimeout(8)
+                return self.raspuns(dict(competente=competente_pdf(self.rfile.read(n))))
+            except (ValueError, TimeoutError) as exc:
+                return self.raspuns(dict(eroare=str(exc)), 400)
         with mutex:
             self.connection.settimeout(5)
             self.post()
@@ -91,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.raspuns(item.date())
                 if len(sesiuni) >= 500:
                     return self.raspuns(dict(eroare='Demo ocupat.'),503)
-                nou = Demo(data['rol'], data['cv'])
+                nou = Demo(data['rol'], data['cv'], data.get('nivel','Junior'), data.get('tip','Full-time'))
                 sesiuni.pop(key, None)
                 key = token_urlsafe(32)
                 sesiuni[key] = nou

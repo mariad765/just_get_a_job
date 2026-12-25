@@ -27,6 +27,12 @@ progress{accent-color:#287655;width:100%;height:9px}article{padding:18px;margin:
 article p{margin:8px 0}footer{border-top:1px solid #c9cfc5;padding:20px 0 32px;color:#51665e}
 [hidden]{display:none!important}#err{color:#a12920;font-weight:600}button:focus-visible,textarea:focus-visible{outline:3px solid #448cff}
 @media(max-width:760px){main{grid-template-columns:1fr;gap:12px;padding:22px 0}aside{padding:22px}svg{display:none}header{height:72px}strong{font-size:17px}h1{margin:14px 0;font-size:36px}aside p{margin-bottom:0}h2{font-size:27px}.tag{font-size:11px}footer{flex-wrap:wrap}}
+main{padding:26px 0}section{min-width:0}fieldset{margin:12px 0}
+select,input[type=file]{font:inherit;width:100%;margin-top:5px;border:1px solid #bdc9bf;border-radius:12px;padding:12px;background:white;color:#192f2c}
+input::file-selector-button{border:0;background:#e2f5c6;color:#173f37;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#cv{min-height:70px;margin:2px 0}#pdfstatus{margin:6px 0 10px}#err{margin:5px 0}
+#intro{overflow-wrap:anywhere}#start{margin-top:12px}h2{margin:10px 0}
 </style>
 <header><strong><span class="logo">J↗</span>Just Get a Job</strong><span class="tag">● &nbsp; Demo local</span></header>
 <main>
@@ -41,8 +47,15 @@ article p{margin:8px 0}footer{border-top:1px solid #c9cfc5;padding:20px 0 32px;c
 <section>
 <div id="setup">
 <small>01 &nbsp; / &nbsp; Configurează simularea</small><h2>Ce rol vizezi?</h2>
-<p>În această demonstrație exersezi pentru un post de junior, full-time.</p>
+<p>Alege nivelul și programul pentru care vrei să exersezi.</p>
 <fieldset><legend>Rol tehnic</legend><div class="row"><button id="back">Backend</button><button id="front">Frontend</button></div></fieldset>
+<div class="fields">
+<label>Nivel de senioritate<select id="nivel"><option>Junior</option><option>Mid</option><option>Senior</option></select></label>
+<label>Tipul de job<select id="tip"><option>Full-time</option><option>Part-time</option></select></label>
+</div>
+<label for="pdf">Încarcă CV-ul în format PDF (opțional)</label>
+<input id="pdf" type="file" accept=".pdf,application/pdf" aria-describedby="pdfstatus">
+<small id="pdfstatus" role="status">PDF cu text, maximum 2 MiB. Fișierul nu se salvează. Poți completa și manual.</small>
 <div class="row"><label for="cv">Competențe din CV</label><button class="link" id="sample">Exemplu fictiv</button></div>
 <textarea id="cv" maxlength="1500"></textarea><small id="hint"></small>
 <button class="go" id="start">Începe interviul &nbsp; →</button>
@@ -59,12 +72,13 @@ article p{margin:8px 0}footer{border-top:1px solid #c9cfc5;padding:20px 0 32px;c
 <script>
 const el=id=>document.getElementById(id), txt=(id,val)=>el(id).textContent=val;
 let role='Backend',s={},busy=false;
-function select(r){
+let manual=false;
+function select(r,reset=false){
  role=r;
  for(let [id,name] of [['back','Backend'],['front','Frontend']]){
  el(id).classList.toggle('selected',r===name);el(id).setAttribute('aria-pressed',String(r===name))}
- el('cv').value=r==='Backend'?'Am folosit SQL într-un proiect de gestiune a stocurilor.':'Am construit o pagină de prezentare în HTML și CSS.';
- txt('hint','Include '+(r==='Backend'?'SQL sau HTTP':'HTML sau CSS')+'. Folosește doar date fictive. Schimbarea rolului încarcă exemplul asociat.');
+ if(!manual||reset)el('cv').value=r==='Backend'?'Am folosit SQL într-un proiect de gestiune a stocurilor.':'Am construit o pagină de prezentare în HTML și CSS.';
+ txt('hint','Include '+(r==='Backend'?'SQL sau HTTP':'HTML sau CSS')+'. Verifică lista înainte de a începe.');
 }
 select(role);
 function render(d){
@@ -72,7 +86,7 @@ function render(d){
  const active=d.stare==='Activa';
  el('setup').hidden=!!d.stare;el('interview').hidden=!active;el('result').hidden=!d.stare||active;
  if(!d.stare){txt('headline','Pregătește următorul interviu.');txt('intro','Trei întrebări tehnice, în ritmul tău.');return}
- txt('headline',d.rol+' · Junior');txt('intro',active?'Răspunsurile confirmate se păstrează la reîncărcarea paginii.':'Feedbackul simulat caută termeni-cheie. Nu măsoară corectitudinea tehnică.');
+ txt('headline',d.rol+' · '+d.nivel);txt('intro',d.tip+' · '+(active?'Răspunsurile confirmate se păstrează la reîncărcarea paginii.':'Feedbackul simulat caută termeni-cheie. Nu măsoară corectitudinea tehnică.'));
  if(active){
  txt('step','Întrebarea '+(d.k+1)+' din 3');el('bar').value=d.k;txt('q',d.q);el('answer').value='';el('q').focus();return}
  txt('end',d.stare==='Finalizata'?'Raportul tău':d.stare==='Abandonata'?'Interviu abandonat':'Evaluare eșuată');
@@ -85,18 +99,34 @@ function render(d){
  el('cards').append(a)});el('end').focus()
 }
 async function api(op,data={}){
- if(busy)return;busy=true;txt('err','');document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ if(busy)return;busy=true;txt('err','');document.querySelectorAll('button,#pdf,#nivel,#tip').forEach(b=>b.disabled=true);
  try{
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,id:s.id,...data})});
  const d=await r.json();if(!r.ok){txt('err',d.eroare||'Cerere invalidă.');return}
  if(op==='citeste'&&!d.stare)return;
  render(d);if(!d.stare)txt('err','Sesiunea a expirat. Începe o simulare nouă.')
  }catch{txt('err','Conexiune întreruptă. Reîncarcă pagina pentru a verifica ultimul răspuns.')}
- finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ finally{busy=false;document.querySelectorAll('button,#pdf,#nivel,#tip').forEach(b=>b.disabled=false)}
 }
-el('back').onclick=()=>select('Backend');el('front').onclick=()=>select('Frontend');el('sample').onclick=()=>select(role);
-el('start').onclick=()=>api('start',{rol:role,cv:el('cv').value});
+el('back').onclick=()=>select('Backend');el('front').onclick=()=>select('Frontend');el('cv').oninput=()=>manual=true;
+el('sample').onclick=()=>{manual=false;select(role,true);el('pdf').value='';txt('pdfstatus','Exemplu fictiv activ. PDF cu text, maximum 2 MiB.')};
+el('pdf').onchange=async()=>{
+ const file=el('pdf').files[0];if(!file)return;
+ manual=true;el('cv').value='';txt('err','');
+ document.querySelectorAll('#setup button,#setup input,#setup textarea,#setup select').forEach(x=>x.disabled=true);
+ try{
+  if(!file.size||file.size>2097152||!file.name.toLowerCase().endsWith('.pdf'))throw Error('Alege un PDF de maximum 2 MiB.');
+  txt('pdfstatus','Se citesc competențele…');
+  const response=await fetch('/cv',{method:'POST',headers:{'Content-Type':'application/pdf'},body:file});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.eroare);
+  el('cv').value=data.competente.join(', ');
+  txt('pdfstatus',data.competente.length?'Competențe extrase. Poți modifica lista.':'Nu am găsit SQL, HTTP, HTML sau CSS. Completează manual.');
+ }catch(e){txt('pdfstatus','Fișier necitit. Încearcă alt PDF sau completează manual.');txt('err',e.message);el('pdf').value=''}
+ finally{document.querySelectorAll('#setup button,#setup input,#setup textarea,#setup select').forEach(x=>x.disabled=false)}
+};
+el('start').onclick=()=>api('start',{rol:role,cv:el('cv').value,nivel:el('nivel').value,tip:el('tip').value});
 el('send').onclick=()=>el('answer').value.trim()?api('raspuns',{poz:s.k+1,text:el('answer').value}):txt('err','Scrie un răspuns înainte de a continua.');
 el('stop').onclick=()=>{if(confirm('Închizi interviul fără raport?'))api('stop')};
-el('again').onclick=()=>{select(s.rol);render({})};api('citeste');
+el('again').onclick=()=>{select(s.rol);el('nivel').value=s.nivel;el('tip').value=s.tip;render({})};api('citeste');
 </script></html>

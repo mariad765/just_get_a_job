@@ -3,6 +3,44 @@ from dataclasses import dataclass, field
 from copy import deepcopy
 
 
+PLANURI = {
+    ('F7/v1', 'Junior'): [
+        ('SQL', 'Când ajută un index?', 'selectivitate'),
+        ('SQL', 'Cum anulezi o tranzacție?', 'rollback'),
+        ('HTTP', 'Ce înseamnă 404?', 'resursă lipsă')],
+    ('F7/v1', 'Mid'): [
+        ('SQL', 'Cum verifici dacă o interogare lentă folosește un index?', 'explain'),
+        ('SQL', 'Cum previi suprascrierea unei modificări concurente?', 'versiune'),
+        ('HTTP', 'Cum eviți crearea a două comenzi la retrimitere?', 'idempotență')],
+    ('F7/v1', 'Senior'): [
+        ('SQL', 'Cum adaugi un index pe o tabelă mare fără oprirea scrierilor?', 'concurent'),
+        ('SQL', 'Cum alegi nivelul de izolare pentru rezervarea ultimului loc?', 'serializabil'),
+        ('HTTP', 'Cum migrezi un API fără a întrerupe clienții existenți?', 'compatibilitate')],
+    ('F8/v1', 'Junior'): [
+        ('HTML', 'Cum etichetezi un câmp de formular?', 'label'),
+        ('CSS', 'Cum construiești o grilă responsivă?', 'grid'),
+        ('HTML', 'Cum structurezi navigarea principală?', 'nav')],
+    ('F8/v1', 'Mid'): [
+        ('HTML', 'Cum asociezi un mesaj de eroare cu un câmp de formular?', 'aria-describedby'),
+        ('CSS', 'Cum adaptezi un card la lățimea părintelui?', 'container'),
+        ('HTML', 'Cum livrezi imagini diferite în funcție de rezoluție?', 'srcset')],
+    ('F8/v1', 'Senior'): [
+        ('HTML', 'Cum proiectezi un dialog accesibil reutilizabil în mai multe produse?', 'focus'),
+        ('CSS', 'Cum izolezi stilurile unei biblioteci fără a crește specificitatea?', 'layer'),
+        ('HTML', 'Cum prioritizezi imaginea principală fără să blochezi restul paginii?', 'fetchpriority')],
+}
+
+# Scenarii de colaborare asincronă pentru program cu normă parțială.
+PREDARE = {
+    ('F7/v1','Junior'): ('HTTP', 'La final de tură, ce cod HTTP lași în tichet pentru o pagină inexistentă?', '404'),
+    ('F7/v1','Mid'): ('HTTP', 'Ce identificator lași colegului din schimbul următor pentru a urmări o cerere între servicii?', 'corelare'),
+    ('F7/v1','Senior'): ('HTTP', 'Cum permiți echipei următoare să reia în siguranță un import HTTP întrerupt?', 'idempotență'),
+    ('F8/v1','Junior'): ('HTML', 'Cum îi arăți colegului care preia formularul legătura dintre etichetă și câmp?', 'for'),
+    ('F8/v1','Mid'): ('HTML', 'Ce test îi lași colegului din alt schimb pentru navigarea într-un formular fără mouse?', 'tab'),
+    ('F8/v1','Senior'): ('HTML', 'Cum documentezi pentru echipe cu programe diferite contractul de accesibilitate al unui dialog?', 'focus'),
+}
+
+
 class MockLLM:
     """Scenariu opțional de evenimente (durată, cost, rezultat)."""
     def __init__(self, *evenimente):
@@ -16,16 +54,10 @@ class MockLLM:
         if scop == 'analiza':
             rezultat = sorted(set(date['cv']) & set(date['fisa']))
         elif scop == 'plan':
-            if date['sursa'] == 'F8/v1':
-                rezultat = [
-                    ('HTML', 'Cum etichetezi un câmp de formular?', 'label'),
-                    ('CSS', 'Cum construiești o grilă responsivă?', 'grid'),
-                    ('HTML', 'Cum structurezi navigarea principală?', 'nav')]
-            else:
-                rezultat = [
-                ('SQL', 'Când ajută un index?', 'selectivitate'),
-                ('SQL', 'Cum anulezi o tranzacție?', 'rollback'),
-                ('HTTP', 'Ce înseamnă 404?', 'resursă lipsă')]
+            rezultat = list(PLANURI[date['sursa'], date['nivel']])
+            if date['tip'] == 'Part-time':
+                rezultat[-1] = PREDARE[date['sursa'], date['nivel']]
+            rezultat.sort(key=lambda row: row[0] not in date['comune'])
         elif scop == 'evaluare':
             rezultat = [
                 (i, criteriu, f'Ai scris „{text}”. Termenul {criteriu} ' +
@@ -91,13 +123,15 @@ class Agenti:
     def __init__(self, port):
         self.port = port
 
-    def pregateste(self, sid, competente, rol='Backend'):
+    def pregateste(self, sid, competente, rol='Backend', nivel='Junior', tip='Full-time'):
+        if nivel not in ('Junior','Mid','Senior') or tip not in ('Full-time','Part-time'):
+            raise ValueError('profil invalid')
         sursa, fisa = {'Backend': ('F7/v1', ('SQL', 'HTTP')),
                        'Frontend': ('F8/v1', ('HTML', 'CSS'))}[rol]
         comune = self.port.cere(sid, 'analiza', dict(cv=competente, fisa=fisa))
         if not comune or not set(comune) <= set(fisa).intersection(competente):
             raise ValueError('potrivire absentă sau inventată')
-        plan = self.port.cere(sid, 'plan', dict(comune=comune, sursa=sursa))
+        plan = self.port.cere(sid, 'plan', dict(comune=comune, sursa=sursa, nivel=nivel, tip=tip))
         texte = {' '.join(q.casefold().split()) for _, q, _ in plan}
         if (len(plan) != 3 or len(texte) != 3 or '' in texte or
                 not all(c in fisa and k.strip() for c, _, k in plan) or

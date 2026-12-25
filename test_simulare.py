@@ -178,3 +178,33 @@ class Web(unittest.TestCase):
                 http.close()
             finally:
                 server.shutdown()
+
+
+class Profil(unittest.TestCase):
+    def test_combinatii(self):
+        from server import Demo
+        plans = set()
+        for rol in ('Backend', 'Frontend'):
+            for nivel in ('Junior','Mid','Senior'):
+                for tip in ('Full-time','Part-time'):
+                    demo = Demo(rol, 'SQL HTTP HTML CSS', nivel, tip)
+                    plans.add(demo.s.plan)
+                    for i in range(1,4):
+                        demo.comanda(dict(id=demo.id, op='raspuns', poz=i, text='test'))
+                    self.assertEqual(demo.date()['stare'],'Finalizata')
+                    self.assertEqual(demo.date()['tip'],tip)
+                    self.assertEqual(demo.date()['nivel'],nivel)
+        self.assertEqual(len(plans),12)
+
+    def test_selectie(self):
+        from server import Demo
+        for nivel,tip in [('Invalid','Full-time'),('Mid','')]:
+            with self.assertRaises(ValueError):
+                Demo('Backend','SQL',nivel,tip)
+        self.assertEqual(Demo('Frontend','CSS').s.plan[0][0],'CSS')
+
+    def test_format(self):
+        from server import competente_pdf, LIMITA_PDF
+        for raw in [b'nu este pdf', b'%PDF-'+b' '*LIMITA_PDF]:
+            with self.assertRaises(ValueError):
+                competente_pdf(raw)

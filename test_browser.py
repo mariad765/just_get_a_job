@@ -38,6 +38,35 @@ def verifica():
             page.wait_for_selector('#end:has-text("abandonat")')
             print(width,role,'OK')
             page.close()
+        source = browser.new_page()
+        page = browser.new_page(viewport=dict(width=375,height=820))
+        page.set_default_timeout(5000)
+        page.goto('http://127.0.0.1:'+os.getenv('PORT','8765'))
+        def upload(blob):
+            page.set_input_files('#pdf',dict(name='CV.pdf',mimeType='application/pdf',buffer=blob))
+        for blob in [b'abc',source.pdf(),b' '*2097153]:
+            upload(blob)
+            page.wait_for_selector('#err:not(:empty)')
+            assert page.input_value('#cv') == ''
+        source.set_content('<p>CV fictiv · Ana · HTML CSS</p>')
+        upload(source.pdf())
+        page.wait_for_selector('#pdfstatus:has-text("extrase")')
+        assert page.input_value('#cv') == 'CSS, HTML'
+        page.click('#front')
+        page.select_option('#nivel','Senior')
+        page.select_option('#tip','Part-time')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.click('#start')
+        page.wait_for_selector('#q:has-text("dialog")')
+        page.reload()
+        page.wait_for_selector('#headline:has-text("Senior")')
+        assert 'Part-time' in page.inner_text('#intro')
+        for i in [1,2]:
+            page.fill('#answer','test')
+            page.click('#send')
+            page.wait_for_selector(f'#step:has-text("{i+1} din 3")')
+        assert 'programe diferite' in page.inner_text('#q')
+        print('PDF, profil și reîncărcare OK')
         browser.close()
 
 

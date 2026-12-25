@@ -1,0 +1,8 @@
+services:
+  interviu:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8765}:8080"
+    read_only: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"

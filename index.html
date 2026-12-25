@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Get a Job · Studio de interviu</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#192f2c;font:16px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1120px,91%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:92px;border-bottom:1px solid #c9cfc5}strong{font-size:21px;letter-spacing:-1px}
+.logo{background:#173f37;color:#dcff80;padding:5px 10px;border-radius:10px;margin-right:8px}
+.tag,small,footer{font-size:13px;font-weight:550}.tag{border:1px solid #bac8b8;border-radius:20px;padding:6px 13px}
+main{display:grid;grid-template-columns: .92fr 1.08fr;gap:5%;padding:54px 0}
+aside{background:#103f36;color:#fff;padding:38px;border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.eyebrow{letter-spacing:2px;text-transform:uppercase;font:bold 12px monospace;color:#cffa80}
+h1{font-size:clamp(39px,4.4vw,62px);letter-spacing:-.055em;line-height:1.04;margin:26px 0 18px}
+aside p{color:#d8e7d9;max-width:340px}svg{width:100%;max-height:215px;margin-top:12px}
+section{padding:14px 0}h2{font-size:32px;line-height:1.2;letter-spacing:-1px;margin:18px 0}p{margin:10px 0 18px}
+label,legend{font-size:14px;font-weight:650}fieldset{border:0;padding:0;margin:20px 0}legend{margin-bottom:8px}
+button,textarea{font:inherit;border-radius:13px;border:1px solid #bdc9bf;background:white;color:inherit;padding:14px}
+button{cursor:pointer;font-weight:650}button:hover{border-color:#155b47}button:disabled{opacity:.55}
+.row button{flex:1}.selected{background:#e2f5c6;border:2px solid #336248;padding:13px}
+textarea{width:100%;margin:8px 0;resize:vertical;min-height:108px}small{color:#52665e;display:block}
+.go{background:#c9f772;border:none;width:100%;margin-top:22px;padding:17px}.go:hover{background:#b4ed4d}
+.link{border:none;background:none;text-decoration:underline;font-size:14px;padding:9px}
+progress{accent-color:#287655;width:100%;height:9px}article{padding:18px;margin:14px 0;background:white;border-radius:16px;overflow-wrap:anywhere}
+article p{margin:8px 0}footer{border-top:1px solid #c9cfc5;padding:20px 0 32px;color:#51665e}
+[hidden]{display:none!important}#err{color:#a12920;font-weight:600}button:focus-visible,textarea:focus-visible{outline:3px solid #448cff}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:12px;padding:22px 0}aside{padding:22px}svg{display:none}header{height:72px}strong{font-size:17px}h1{margin:14px 0;font-size:36px}aside p{margin-bottom:0}h2{font-size:27px}.tag{font-size:11px}footer{flex-wrap:wrap}}
+</style>
+<header><strong><span class="logo">J↗</span>Just Get a Job</strong><span class="tag">● &nbsp; Demo local</span></header>
+<main>
+<aside><div><div class="eyebrow">Job_catchers &nbsp; / &nbsp; Studio 01</div>
+<h1 id="headline">Repetă azi.<br>Răspunde mai sigur mâine.</h1>
+<p id="intro">Trei întrebări tehnice, în ritmul tău. La final vezi ce ai explicat clar și ce mai poți exersa.</p></div>
+<svg viewBox="0 0 380 205" aria-hidden="true">
+<g fill="none" stroke="#367065"><circle cx="185" cy="111" r="95"/><circle cx="185" cy="111" r="70"/><path d="M0 115H380M185 0V205"/></g>
+<g transform="rotate(-9 115 100)"><rect x="28" y="46" width="203" height="111" rx="25" fill="#c9f772"/><path d="M54 144v39l49-39" fill="#c9f772"/><path d="M83 80l-25 21 25 21M136 80l25 21-25 21M119 70l-19 62" fill="none" stroke="#144338" stroke-width="8" stroke-linecap="round"/></g>
+<g transform="rotate(8 275 120)" fill="#f3f5e8"><rect x="192" y="91" width="155" height="83" rx="24"/><path d="M310 163v32l-44-32"/></g><g fill="#174438"><circle cx="235" cy="128" r="7"/><circle cx="269" cy="132" r="7"/><circle cx="303" cy="136" r="7"/></g><path fill="#ffb38a" d="M295 3l7 25 25 7-25 7-7 25-7-25-25-7 25-7z"/>
+</svg></aside>
+<section>
+<div id="setup">
+<small>01 &nbsp; / &nbsp; Configurează simularea</small><h2>Ce rol vizezi?</h2>
+<p>În această demonstrație exersezi pentru un post de junior, full-time.</p>
+<fieldset><legend>Rol tehnic</legend><div class="row"><button id="back">Backend</button><button id="front">Frontend</button></div></fieldset>
+<div class="row"><label for="cv">Competențe din CV</label><button class="link" id="sample">Exemplu fictiv</button></div>
+<textarea id="cv" maxlength="1500"></textarea><small id="hint"></small>
+<button class="go" id="start">Începe interviul &nbsp; →</button>
+</div>
+<div hidden id="interview">
+<div class="row"><small id="step"></small><button class="link" id="stop">Abandonează</button></div>
+<progress id="bar" max="3"></progress><h2 id="q" tabindex="-1"></h2>
+<label for="answer">Răspunsul tău</label><textarea rows="6" id="answer" maxlength="2000" placeholder="Explică ideea și oferă un exemplu…"></textarea>
+<button class="go" id="send">Trimite răspunsul →</button></div>
+<div hidden id="result"><small id="meta"></small><h2 id="end" tabindex="-1"></h2><div id="cards"></div><button class="go" id="again">Începe o simulare nouă</button></div>
+<p role="alert" id="err"></p>
+</section></main>
+<footer><span>AMSS &nbsp; / &nbsp; Job_catchers</span><span>Model simulat · Fără servicii AI externe</span></footer>
+<script>
+const el=id=>document.getElementById(id), txt=(id,val)=>el(id).textContent=val;
+let role='Backend',s={},busy=false;
+function select(r){
+ role=r;
+ for(let [id,name] of [['back','Backend'],['front','Frontend']]){
+ el(id).classList.toggle('selected',r===name);el(id).setAttribute('aria-pressed',String(r===name))}
+ el('cv').value=r==='Backend'?'Am folosit SQL într-un proiect de gestiune a stocurilor.':'Am construit o pagină de prezentare în HTML și CSS.';
+ txt('hint','Include '+(r==='Backend'?'SQL sau HTTP':'HTML sau CSS')+'. Folosește doar date fictive. Schimbarea rolului încarcă exemplul asociat.');
+}
+select(role);
+function render(d){
+ s=d;
+ const active=d.stare==='Activa';
+ el('setup').hidden=!!d.stare;el('interview').hidden=!active;el('result').hidden=!d.stare||active;
+ if(!d.stare){txt('headline','Pregătește următorul interviu.');txt('intro','Trei întrebări tehnice, în ritmul tău.');return}
+ txt('headline',d.rol+' · Junior');txt('intro',active?'Răspunsurile confirmate se păstrează la reîncărcarea paginii.':'Feedbackul simulat caută termeni-cheie. Nu măsoară corectitudinea tehnică.');
+ if(active){
+ txt('step','Întrebarea '+(d.k+1)+' din 3');el('bar').value=d.k;txt('q',d.q);el('answer').value='';el('q').focus();return}
+ txt('end',d.stare==='Finalizata'?'Raportul tău':d.stare==='Abandonata'?'Interviu abandonat':'Evaluare eșuată');
+ txt('meta',d.k+' din 3 răspunsuri · '+d.cost+' unități simulate '+d.motiv);
+ el('cards').replaceChildren();d.istoric.forEach((v,i)=>{
+ const a=document.createElement('article');
+ function line(t,x){const n=document.createElement(t);n.textContent=x;a.append(n)}
+ line('b',(i+1)+'. '+d.intrebari[i]);line('p',v);
+ if(d.raport[i]){line('small',d.raport[i][2]);line('p',d.raport[i][3])}
+ el('cards').append(a)});el('end').focus()
+}
+async function api(op,data={}){
+ if(busy)return;busy=true;txt('err','');document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,id:s.id,...data})});
+ const d=await r.json();if(!r.ok){txt('err',d.eroare||'Cerere invalidă.');return}
+ if(op==='citeste'&&!d.stare)return;
+ render(d);if(!d.stare)txt('err','Sesiunea a expirat. Începe o simulare nouă.')
+ }catch{txt('err','Conexiune întreruptă. Reîncarcă pagina pentru a verifica ultimul răspuns.')}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+el('back').onclick=()=>select('Backend');el('front').onclick=()=>select('Frontend');el('sample').onclick=()=>select(role);
+el('start').onclick=()=>api('start',{rol:role,cv:el('cv').value});
+el('send').onclick=()=>el('answer').value.trim()?api('raspuns',{poz:s.k+1,text:el('answer').value}):txt('err','Scrie un răspuns înainte de a continua.');
+el('stop').onclick=()=>{if(confirm('Închizi interviul fără raport?'))api('stop')};
+el('again').onclick=()=>{select(s.rol);render({})};api('citeste');
+</script></html>

@@ -120,3 +120,9 @@ ev.timeout('R')
 ev.rezultat('R')
 assert ev.stare[0] == 'esec'
 print('Scenarii de reîncercare trecute')
+
+# Același punct de intrare pentru GitHub Actions și Docker.
+if __name__ == '__main__':
+    import unittest
+    import test_simulare
+    unittest.main(module=test_simulare, verbosity=2)
